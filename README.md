@@ -37,6 +37,8 @@ Run validation and tests:
 python -m pytest
 ```
 
+For Windows/macOS/Linux setup, virtual-environment activation, dependency installation and server startup, see [INSTALL_AND_RUN.md](./INSTALL_AND_RUN.md). For a repeatable manual demo, sample CSV/API checks, invalid-input cases and expected outcomes, see [DEMO_TESTING_GUIDE.md](./DEMO_TESTING_GUIDE.md).
+
 ## Using the dashboard
 
 1. Open the dashboard and review the synthetic sample transactions.
