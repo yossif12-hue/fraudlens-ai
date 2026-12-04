@@ -1,0 +1,12 @@
+[project]
+name = "fraudlens-ai"
+version = "1.0.0"
+description = "Explainable financial transaction fraud triage and anomaly monitoring demo"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100

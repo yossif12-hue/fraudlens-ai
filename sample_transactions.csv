@@ -1,0 +1,6 @@
+transaction_id,amount,hour,distance_km,country_mismatch,card_present,account_age_days,velocity_1h,past_chargebacks,device_risk
+SYN-1001,42.80,13,3,0,1,812,1,0,0.08
+SYN-1002,2480.00,2,884,1,0,14,6,1,0.94
+SYN-1003,95.75,16,8,0,1,364,2,0,0.12
+SYN-1004,1900.00,1,655,1,0,22,5,2,0.88
+SYN-1005,18.40,18,1,0,1,1400,1,0,0.03
