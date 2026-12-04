@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from io import BytesIO
 from pathlib import Path
+import logging
 
 import pandas as pd
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -11,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from .detector import RiskModels, score_transactions, train_models
 
 BASE = Path(__file__).resolve().parent.parent
+logger = logging.getLogger(__name__)
 app = FastAPI(title="FraudLens AI", description="Explainable fraud-risk triage demo", version="1.0.0")
 models: RiskModels = train_models()
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
@@ -53,5 +55,6 @@ async def analyze(file: UploadFile = File(...)):
     except (ValueError, pd.errors.ParserError, UnicodeDecodeError) as exc:
         raise HTTPException(400,str(exc)) from exc
     except Exception as exc:
-        raise HTTPException(400,f"Could not analyze CSV: {exc}") from exc
+        logger.error("Unexpected CSV analysis failure (%s)", type(exc).__name__)
+        raise HTTPException(500,"The CSV could not be analyzed because of an unexpected server error.") from None
     return {"alerts":alerts,"summary":summary,"model_metrics":models.metrics,"demo":False}

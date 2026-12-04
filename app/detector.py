@@ -53,6 +53,8 @@ def normalize_transactions(frame: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("Transaction amount and distance must be zero or greater.")
     if not data["hour"].between(0, 23).all():
         raise ValueError("hour must be an integer between 0 and 23.")
+    if not np.equal(data["hour"], np.floor(data["hour"])).all():
+        raise ValueError("hour must be an integer between 0 and 23.")
     if not data["country_mismatch"].isin([0, 1]).all() or not data["card_present"].isin([0, 1]).all():
         raise ValueError("country_mismatch and card_present must be 0 or 1.")
     if (data[["account_age_days", "velocity_1h", "past_chargebacks", "device_risk"]] < 0).any().any():
@@ -122,7 +124,22 @@ def score_transactions(frame: pd.DataFrame, model: RiskModels) -> tuple[list[dic
     probabilities = model.classifier.predict_proba(data[FEATURES])[:, 1]
     anomaly_values = model.anomaly.decision_function(data[FEATURES])
     anomaly_flags = model.anomaly.predict(data[FEATURES]) == -1
-    ids = data["transaction_id"].astype(str).tolist() if "transaction_id" in data else [f"TX-{i+1:05d}" for i in range(len(data))]
+    supplied_ids = data["transaction_id"].tolist() if "transaction_id" in data else [None] * len(data)
+    normalized_ids = [None if pd.isna(value) or not str(value).strip() else str(value).strip() for value in supplied_ids]
+    used_ids = {value for value in normalized_ids if value is not None}
+    ids: list[str] = []
+    generated = 1
+    for value in normalized_ids:
+        if value is not None:
+            ids.append(value)
+            continue
+        candidate = f"TX-GEN-{generated:05d}"
+        while candidate in used_ids:
+            generated += 1
+            candidate = f"TX-GEN-{generated:05d}"
+        ids.append(candidate)
+        used_ids.add(candidate)
+        generated += 1
     alerts: list[dict[str, Any]] = []
     for i, (_, row) in enumerate(data.iterrows()):
         prob = float(probabilities[i])

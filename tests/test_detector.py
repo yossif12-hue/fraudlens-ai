@@ -17,9 +17,32 @@ def test_required_columns_and_bounds():
     bad=frame.copy();bad.loc[0,"hour"]=25
     with pytest.raises(ValueError,match="hour"):
         normalize_transactions(bad)
+    for valid_hour in (0, 23):
+        endpoint=frame.copy();endpoint.loc[0,"hour"]=valid_hour
+        assert normalize_transactions(endpoint).loc[0,"hour"]==valid_hour
+    bad=frame.copy();bad["hour"]=bad["hour"].astype(float);bad.loc[0,"hour"]=1.5
+    with pytest.raises(ValueError,match="integer"):
+        normalize_transactions(bad)
     bad=frame.copy();bad.loc[0,"device_risk"]=1.5
     with pytest.raises(ValueError,match="device_risk"):
         normalize_transactions(bad)
+
+
+def test_blank_transaction_ids_get_unique_generated_ids():
+    frame=valid_rows()
+    frame["transaction_id"]=["keep-me",None,"   "]
+    alerts,_=score_transactions(frame,models)
+    ids=[alert["transaction_id"] for alert in alerts]
+    assert ids[0]=="keep-me"
+    assert len(set(ids))==3
+    assert ids[1].startswith("TX-GEN-") and ids[2].startswith("TX-GEN-")
+
+
+def test_generated_transaction_id_does_not_collide_with_supplied_id():
+    frame=valid_rows(2)
+    frame["transaction_id"]=["TX-GEN-00001",None]
+    alerts,_=score_transactions(frame,models)
+    assert len({alert["transaction_id"] for alert in alerts})==2
 
 
 def test_scoring_returns_explanations_and_finite_outputs():
@@ -48,6 +71,18 @@ def test_api_health_demo_and_csv_errors():
     assert bad.status_code==400
     wrong=client.post("/api/analyze",files={"file":("data.txt",b"x","text/plain")})
     assert wrong.status_code==400
+
+
+def test_unexpected_analysis_error_is_generic_server_error(monkeypatch):
+    from app import main
+    def fail(*args,**kwargs):
+        raise RuntimeError("private transaction details")
+    monkeypatch.setattr(main,"score_transactions",fail)
+    client=TestClient(app,raise_server_exceptions=False)
+    response=client.post("/api/analyze",files={"file":("transactions.csv",valid_rows(1).to_csv(index=False).encode(),"text/csv")})
+    assert response.status_code==500
+    assert "private transaction details" not in response.text
+    assert "unexpected server error" in response.json()["detail"]
 
 
 def test_api_csv_success_and_upload_size_limit():
