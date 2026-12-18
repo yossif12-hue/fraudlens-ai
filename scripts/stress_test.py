@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Bounded local load test for FraudLens. Refuses non-loopback targets by design."""
+
 from __future__ import annotations
 
 import argparse
@@ -16,7 +17,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 def checked_base(value: str) -> str:
     parsed = urllib.parse.urlparse(value)
     if parsed.scheme != "http" or parsed.hostname not in {"localhost", "127.0.0.1", "::1"}:
-        raise argparse.ArgumentTypeError("Only a local HTTP URL (localhost/127.0.0.1/::1) is allowed.")
+        raise argparse.ArgumentTypeError(
+            "Only a local HTTP URL (localhost/127.0.0.1/::1) is allowed."
+        )
     return value.rstrip("/")
 
 
@@ -29,9 +32,13 @@ def request(base: str, kind: str) -> tuple[int, float, str | None]:
             content = (ROOT / "sample_transactions.csv").read_bytes()
             boundary = "----fraudlens-local-load-test"
             payload = (
-                f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"sample_transactions.csv\"\r\n"
-                f"Content-Type: text/csv\r\n\r\n"
-            ).encode() + content + f"\r\n--{boundary}--\r\n".encode()
+                (
+                    f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="sample_transactions.csv"\r\n'
+                    f"Content-Type: text/csv\r\n\r\n"
+                ).encode()
+                + content
+                + f"\r\n--{boundary}--\r\n".encode()
+            )
             req = urllib.request.Request(
                 f"{base}/api/analyze",
                 data=payload,
@@ -73,7 +80,9 @@ def main() -> int:
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency) as pool:
         results = list(pool.map(lambda kind: request(args.base_url, kind), cases))
     elapsed = time.perf_counter() - started
-    print(f"total={total} concurrency={args.concurrency} elapsed_s={elapsed:.2f} throughput_rps={total / elapsed:.2f}")
+    print(
+        f"total={total} concurrency={args.concurrency} elapsed_s={elapsed:.2f} throughput_rps={total / elapsed:.2f}"
+    )
     failed = False
     offset = 0
     for kind, count in (("demo", args.demo_requests), ("upload", args.upload_requests)):
@@ -86,8 +95,8 @@ def main() -> int:
         failed |= bool(errors)
         print(
             f"{kind}: requests={count} ok={count - len(errors)} errors={len(errors)} "
-            f"p50_ms={percentile(latencies, .50):.1f} p95_ms={percentile(latencies, .95):.1f} "
-            f"p99_ms={percentile(latencies, .99):.1f} max_ms={max(latencies) * 1000:.1f}"
+            f"p50_ms={percentile(latencies, 0.50):.1f} p95_ms={percentile(latencies, 0.95):.1f} "
+            f"p99_ms={percentile(latencies, 0.99):.1f} max_ms={max(latencies) * 1000:.1f}"
         )
         for row in errors[:3]:
             print(f"  error: status={row[0]} detail={row[2]}")
