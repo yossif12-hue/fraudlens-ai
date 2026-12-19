@@ -64,6 +64,13 @@ def test_generated_transaction_id_does_not_collide_with_supplied_id():
     assert len({alert["transaction_id"] for alert in alerts}) == 2
 
 
+def test_duplicate_supplied_transaction_ids_are_rejected():
+    frame = valid_rows(2)
+    frame["transaction_id"] = ["DUPLICATE", "DUPLICATE"]
+    with pytest.raises(ValueError, match="transaction_id values must be unique"):
+        score_transactions(frame, models)
+
+
 def test_scoring_returns_explanations_and_finite_outputs():
     alerts, summary = score_transactions(valid_rows(), models)
     assert len(alerts) == 3 and summary["total"] == 3

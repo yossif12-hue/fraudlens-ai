@@ -200,6 +200,8 @@ def score_transactions(
         for value in supplied_ids
     ]
     used_ids = {value for value in normalized_ids if value is not None}
+    if len(used_ids) != sum(value is not None for value in normalized_ids):
+        raise ValueError("transaction_id values must be unique when supplied.")
     ids: list[str] = []
     generated = 1
     for value in normalized_ids:
