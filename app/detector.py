@@ -81,6 +81,14 @@ def normalize_transactions(frame: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("Account age, velocity, chargebacks, and device risk cannot be negative.")
     if (data["device_risk"] > 1).any():
         raise ValueError("device_risk must be between 0 and 1.")
+    if "transaction_id" in data:
+        normalized_ids = data["transaction_id"].map(
+            lambda value: None if pd.isna(value) or not str(value).strip() else str(value).strip()
+        )
+        duplicate_mask = normalized_ids.notna() & normalized_ids.duplicated(keep=False)
+        duplicate_ids = normalized_ids[duplicate_mask]
+        if not duplicate_ids.empty:
+            raise ValueError("transaction_id values must be unique when provided.")
     return data
 
 
